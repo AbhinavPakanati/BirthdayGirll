@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Our Little Year</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400&family=Kalam&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#111a33;color:#fff4df;font-family:Fraunces,Georgia,serif;text-align:center;min-height:100vh}
+  main{max-width:430px;margin:0 auto;padding:48px 22px 90px}
+  section{display:none;animation:in .6s ease}
+  section.on{display:block}
+  @keyframes in{from{opacity:0;transform:translateY(14px)}}
+  h1{font-size:2.2rem;font-weight:600;line-height:1.2;margin-bottom:12px}
+  h1 em{color:#ffc766;font-weight:400}
+  .hand{font-family:Kalam,cursive;font-size:1.1rem;color:#cdd6f4}
+  button{font:600 1rem Fraunces,Georgia,serif;border:0;border-radius:12px;padding:14px 28px;background:#ffc766;color:#111a33;cursor:pointer;margin-top:28px}
+  .ticket{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:#1d2a50;color:#fff4df;border:2px dashed #ffc76688;margin-top:16px;padding:20px}
+  .ticket span{font-size:2rem}
+  .ticket.done{opacity:.55}
+  .ticket.done::after{content:"✓";margin-left:auto;color:#ffc766}
+  figure{background:#fffaf0;color:#27304f;padding:10px 10px 12px;margin:26px auto 0;width:82%;box-shadow:0 10px 30px #0007;transform:rotate(-2deg)}
+  figure:nth-child(even){transform:rotate(2.5deg)}
+  figure img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#dfe3ef}
+  figcaption{font-family:Kalam,cursive;padding-top:8px}
+  .disc{width:230px;height:230px;border-radius:50%;margin:34px auto;background:repeating-radial-gradient(#0b0b10 0 3px,#22222c 4px 5px);display:grid;place-items:center}
+  .disc i{width:84px;height:84px;border-radius:50%;background:#ffc766;color:#111a33;display:grid;place-items:center;font-size:1.8rem}
+  .playing .disc{animation:spin 5s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .paper{background:#fffaf0;color:#27304f;text-align:left;font:1.1rem/2rem Kalam,cursive;padding:26px 22px;border-radius:4px;margin-top:24px;white-space:pre-wrap;min-height:320px}
+  .wish{background:#1d2a50;border-left:4px solid #ffc766;border-radius:8px;padding:16px;margin-top:14px;font-family:Kalam,cursive;font-size:1.15rem}
+  #music{position:fixed;right:16px;bottom:16px;margin:0;width:50px;height:50px;padding:0;border-radius:50%;display:none}
+</style>
+</head>
+<body>
+<main>
+  <section id="cover" class="on">
+    <p class="hand" id="forWho"></p>
+    <h1>Our little <em id="year"></em></h1>
+    <p class="hand">I saved some things for you.</p>
+    <button id="start">Open it 💌</button>
+  </section>
+
+  <section id="hub">
+    <h1>Where to <em>first?</em></h1>
+    <button class="ticket" data-go="memories"><span>📷</span>Snapshots of us</button>
+    <button class="ticket" data-go="song"><span>🎧</span>The soundtrack</button>
+    <button class="ticket" data-go="letter"><span>✉️</span>A letter, sealed</button>
+    <button id="toWishes" data-go="wishes" hidden>One last thing →</button>
+  </section>
+
+  <section id="memories">
+    <h1>Snapshots of <em>us</em></h1>
+    <div id="photos"></div>
+    <button data-go="hub">← Back</button>
+  </section>
+
+  <section id="song">
+    <h1 id="songTitle"></h1>
+    <p class="hand" id="songArtist"></p>
+    <div class="disc"><i>♫</i></div>
+    <p class="hand" id="songNote"></p>
+    <button id="toggle">Play / Pause</button><br>
+    <button data-go="hub">← Back</button>
+  </section>
+
+  <section id="letter">
+    <h1>For <em id="to"></em></h1>
+    <div class="paper" id="paper"></div>
+    <button data-go="hub">← Back</button>
+  </section>
+
+  <section id="wishes">
+    <h1>Hello, <em id="next"></em></h1>
+    <p class="hand">What I hope we get to do</p>
+    <div id="wishList"></div>
+    <p class="hand" id="sign" style="margin-top:30px"></p>
+    <button data-go="hub">← Back</button>
+  </section>
+</main>
+<button id="music" aria-label="Play or pause music">♫</button>
+<audio id="audio" loop preload="auto"></audio>
+
+<script>
+/* ========== EDIT ONLY THIS PART ========== */
+const CONFIG = {
+  to: "Abhigna",
+  from: "Abhinav",
+  year: 2026,
+  song: { file: "song.mp3", title: "Our Song", artist: "Artist name",
+          note: "The one that always reminds me of you." },
+  memories: [
+    { file: "photo1.jpg", caption: "Our first date" },
+    { file: "photo2.jpg", caption: "That trip" },
+    { file: "photo3.jpg", caption: "Just us" }
+    // add more lines like these (put a comma after the one before)
+  ],
+  letter: `My dearest,
+
+Write your letter here. You can use
+as many lines as you like.
+
+Yours,
+Abhinav`,
+  wishes: [
+    "More long walks",
+    "More silly photos",
+    "A trip we keep talking about"
+  ]
+};
+/* ========== STOP EDITING ========== */
+
+const $ = id => document.getElementById(id);
+const audio = $("audio"), seen = new Set();
+let typing;
+
+$("forWho").textContent = "For " + CONFIG.to;
+$("year").textContent = CONFIG.year;
+$("next").textContent = CONFIG.year + 1;
+$("to").textContent = CONFIG.to;
+$("sign").textContent = CONFIG.from + " & " + CONFIG.to + " ♥";
+$("songTitle").textContent = CONFIG.song.title;
+$("songArtist").textContent = CONFIG.song.artist;
+$("songNote").textContent = CONFIG.song.note;
+audio.src = CONFIG.song.file;
+
+CONFIG.memories.forEach(m => {
+  const f = document.createElement("figure");
+  const img = new Image(); img.src = m.file; img.alt = m.caption;
+  const c = document.createElement("figcaption"); c.textContent = m.caption;
+  f.append(img, c); $("photos").append(f);
+});
+CONFIG.wishes.forEach(w => {
+  const d = document.createElement("div");
+  d.className = "wish"; d.textContent = w; $("wishList").append(d);
+});
+
+function show(id) {
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === id));
+  window.scrollTo(0, 0);
+  clearInterval(typing);
+  if (id === "letter") {
+    let i = 0; $("paper").textContent = "";
+    typing = setInterval(() => {
+      $("paper").textContent = CONFIG.letter.slice(0, ++i);
+      if (i >= CONFIG.letter.length) clearInterval(typing);
+    }, 35);
+  }
+  if (["memories", "song", "letter"].includes(id)) {
+    seen.add(id);
+    document.querySelector(`.ticket[data-go="${id}"]`).classList.add("done");
+  }
+  $("toWishes").hidden = seen.size < 3;
+}
+
+const play = () => audio.play().catch(() => {});
+const toggle = () => audio.paused ? play() : audio.pause();
+audio.onplay = () => document.body.classList.add("playing");
+audio.onpause = () => document.body.classList.remove("playing");
+
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
+$("start").onclick = () => { play(); $("music").style.display = "block"; show("hub"); };
+$("toggle").onclick = $("music").onclick = toggle;
+</script>
+</body>
+</html>
