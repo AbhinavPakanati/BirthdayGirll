@@ -31,7 +31,37 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   .paper{background:#fffaf0;color:#27304f;text-align:left;font:1.1rem/2rem Kalam,cursive;padding:26px 22px;border-radius:4px;margin-top:24px;white-space:pre-wrap;min-height:320px}
   .wish{background:#1d2a50;border-left:4px solid #ffc766;border-radius:8px;padding:16px;margin-top:14px;font-family:Kalam,cursive;font-size:1.15rem}
-  #music{position:fixed;right:16px;bottom:16px;margin:0;width:50px;height:50px;padding:0;border-radius:50%;display:none}
+  #music{position:fixed;z-index:3;right:16px;top:16px;margin:0;width:50px;height:50px;padding:0;border-radius:50%;display:none}
+
+  body{background:radial-gradient(circle at 50% 0,#3a3468,#111a33 60%) fixed #111a33;overflow-x:hidden}
+  h1{animation:rise .8s ease both}
+  .ticket,.wish{animation:rise .6s ease both;transition:transform .2s}
+  .ticket:active{transform:scale(.96)}
+  .ticket:nth-of-type(2),.wish:nth-child(2){animation-delay:.12s}
+  .ticket:nth-of-type(3),.wish:nth-child(3){animation-delay:.24s}
+  .ticket:nth-of-type(4){animation-delay:.36s}
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}}
+  figure{transition:transform .35s;cursor:pointer}
+  figure.big{transform:scale(1.15) rotate(0);position:relative;z-index:2}
+  .lily{position:fixed;bottom:-8px;width:120px;pointer-events:none;transform-origin:50% 100%;animation:sway 5s ease-in-out infinite alternate;z-index:0}
+  .lily.l{left:-28px}.lily.r{right:-28px;animation-delay:-2.5s}
+  @keyframes sway{from{rotate:-5deg}to{rotate:6deg}}
+  main{position:relative;z-index:1;padding-bottom:210px}
+  .petal{position:fixed;top:-30px;pointer-events:none;animation:fall linear forwards;z-index:0}
+  @keyframes fall{to{transform:translate(40px,108vh) rotate(420deg)}}
+  #honey{position:fixed;bottom:8px;left:50%;translate:-50% 0;width:90px;z-index:3;cursor:pointer;background:none;margin:0;padding:0}
+  #honey svg{width:100%;animation:waddle 1.6s ease-in-out infinite;transform-origin:50% 100%}
+  #honey.hop svg{animation:hop .6s ease}
+  #honey .wing{animation:flap 1.6s ease-in-out infinite;transform-origin:88px 66px}
+  @keyframes waddle{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+  @keyframes hop{40%{transform:translateY(-35px) rotate(10deg)}}
+  @keyframes flap{50%{transform:rotate(-30deg)}}
+  #bubble{position:fixed;bottom:122px;left:50%;translate:-50% 0;background:#fffaf0;color:#27304f;font:1rem Kalam,cursive;border-radius:16px;padding:8px 14px;width:max-content;max-width:260px;z-index:3;opacity:0;transition:opacity .3s;pointer-events:none}
+  #bubble.on{opacity:1}
+  .reason{display:block;width:100%;background:#1d2a50;color:#fff4df;margin-top:14px;min-height:76px}
+  .reason.flip{background:#fffaf0;color:#27304f;animation:flip .5s ease}
+  @keyframes flip{from{transform:rotateX(90deg)}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
@@ -48,6 +78,7 @@
     <button class="ticket" data-go="memories"><span>📷</span>Snapshots of us</button>
     <button class="ticket" data-go="song"><span>🎧</span>The soundtrack</button>
     <button class="ticket" data-go="letter"><span>✉️</span>A letter, sealed</button>
+    <button class="ticket" data-go="reasons"><span>🤍</span>Why you</button>
     <button id="toWishes" data-go="wishes" hidden>One last thing →</button>
   </section>
 
@@ -72,6 +103,13 @@
     <button data-go="hub">← Back</button>
   </section>
 
+  <section id="reasons">
+    <h1>Why <em>you</em></h1>
+    <p class="hand">Tap each card</p>
+    <div id="reasonList"></div>
+    <button data-go="hub">← Back</button>
+  </section>
+
   <section id="wishes">
     <h1>Hello, <em id="next"></em></h1>
     <p class="hand">What I hope we get to do</p>
@@ -81,6 +119,17 @@
   </section>
 </main>
 <button id="music" aria-label="Play or pause music">♫</button>
+<svg class="lily l" viewBox="0 0 120 200" aria-hidden="true"><path d="M60 200Q50 130 60 65M58 170Q20 150 18 110Q50 130 58 170M56 140Q95 125 102 90Q65 105 56 140" fill="#5f8f6b" stroke="#5f8f6b" stroke-width="4"/><g transform="translate(60 60)"><path transform="rotate(0)" d="M0 0C-13-14-11-34 0-46C11-34 13-14 0 0Z" fill="#fffaf0" stroke="#f2b8c6"/><path transform="rotate(60)" d="M0 0C-13-14-11-34 0-46C11-34 13-14 0 0Z" fill="#fffaf0" stroke="#f2b8c6"/><path transform="rotate(120)" d="M0 0C-13-14-11-34 0-46C11-34 13-14 0 0Z" fill="#fffaf0" stroke="#f2b8c6"/><path transform="rotate(180)" d="M0 0C-13-14-11-34 0-46C11-34 13-14 0 0Z" fill="#fffaf0" stroke="#f2b8c6"/><path transform="rotate(240)" d="M0 0C-13-14-11-34 0-46C11-34 13-14 0 0Z" fill="#fffaf0" stroke="#f2b8c6"/><path transform="rotate(300)" d="M0 0C-13-14-11-34 0-46C11-34 13-14 0 0Z" fill="#fffaf0" stroke="#f2b8c6"/><path transform="rotate(-35)" d="M0 0V-20" stroke="#e8a23c" stroke-width="1.5"/><circle transform="rotate(-35)" cy="-21" r="2.5" fill="#e8a23c"/><path transform="rotate(0)" d="M0 0V-20" stroke="#e8a23c" stroke-width="1.5"/><circle transform="rotate(0)" cy="-21" r="2.5" fill="#e8a23c"/><path transform="rotate(35)" d="M0 0V-20" stroke="#e8a23c" stroke-width="1.5"/><circle transform="rotate(35)" cy="-21" r="2.5" fill="#e8a23c"/></g></svg><svg class="lily r" viewBox="0 0 120 200" aria-hidden="true"><path d="M60 200Q50 130 60 65M58 170Q20 150 18 110Q50 130 58 170M56 140Q95 125 102 90Q65 105 56 140" fill="#5f8f6b" stroke="#5f8f6b" stroke-width="4"/><g transform="translate(60 60)"><path transform="rotate(0)" d="M0 0C-13-14-11-34 0-46C11-34 13-14 0 0Z" fill="#fffaf0" stroke="#f2b8c6"/><path transform="rotate(60)" d="M0 0C-13-14-11-34 0-46C11-34 13-14 0 0Z" fill="#fffaf0" stroke="#f2b8c6"/><path transform="rotate(120)" d="M0 0C-13-14-11-34 0-46C11-34 13-14 0 0Z" fill="#fffaf0" stroke="#f2b8c6"/><path transform="rotate(180)" d="M0 0C-13-14-11-34 0-46C11-34 13-14 0 0Z" fill="#fffaf0" stroke="#f2b8c6"/><path transform="rotate(240)" d="M0 0C-13-14-11-34 0-46C11-34 13-14 0 0Z" fill="#fffaf0" stroke="#f2b8c6"/><path transform="rotate(300)" d="M0 0C-13-14-11-34 0-46C11-34 13-14 0 0Z" fill="#fffaf0" stroke="#f2b8c6"/><path transform="rotate(-35)" d="M0 0V-20" stroke="#e8a23c" stroke-width="1.5"/><circle transform="rotate(-35)" cy="-21" r="2.5" fill="#e8a23c"/><path transform="rotate(0)" d="M0 0V-20" stroke="#e8a23c" stroke-width="1.5"/><circle transform="rotate(0)" cy="-21" r="2.5" fill="#e8a23c"/><path transform="rotate(35)" d="M0 0V-20" stroke="#e8a23c" stroke-width="1.5"/><circle transform="rotate(35)" cy="-21" r="2.5" fill="#e8a23c"/></g></svg>
+<button id="honey" aria-label="Honey the penguin"><svg viewBox="0 0 120 130">
+<ellipse cx="45" cy="121" rx="15" ry="7" fill="#ffa53b"/><ellipse cx="75" cy="121" rx="15" ry="7" fill="#ffa53b"/>
+<ellipse cx="30" cy="80" rx="10" ry="28" transform="rotate(25 30 80)" fill="#20243a"/>
+<ellipse class="wing" cx="92" cy="80" rx="10" ry="28" fill="#20243a"/>
+<ellipse cx="60" cy="68" rx="40" ry="55" fill="#2c3150" stroke="#cdd6f4" stroke-width="2"/>
+<path d="M60 45C45 25 24 40 28 68C24 100 42 116 60 116S96 100 92 68C96 40 75 25 60 45Z" fill="#fffaf0"/>
+<circle cx="46" cy="55" r="5" fill="#20243a"/><circle cx="74" cy="55" r="5" fill="#20243a"/>
+<circle cx="38" cy="68" r="6" fill="#f7a8b8"/><circle cx="82" cy="68" r="6" fill="#f7a8b8"/>
+<path d="M51 62H69L60 73Z" fill="#ffa53b"/><path d="M45 92Q60 82 75 92L60 104Z" fill="#e86a84"/>
+</svg></button><div id="bubble" role="status"></div>
 <audio id="audio" loop preload="auto"></audio>
 
 <script>
@@ -110,6 +159,18 @@ Abhinav`,
     "More long walks",
     "More silly photos",
     "A trip we keep talking about"
+  ],
+  reasons: [
+    "Your smile",
+    "How you listen to me",
+    "The way you laugh",
+    "You feel like home"
+  ],
+  honeySays: [
+    "Hi, I'm Honey! 🐧",
+    "Someone here loves you a lot.",
+    "Penguins pick one favourite pebble. You're his.",
+    "Hug delivery! 🤍"
   ]
 };
 /* ========== STOP EDITING ========== */
@@ -150,11 +211,11 @@ function show(id) {
       if (i >= CONFIG.letter.length) clearInterval(typing);
     }, 35);
   }
-  if (["memories", "song", "letter"].includes(id)) {
+  if (["memories", "song", "letter", "reasons"].includes(id)) {
     seen.add(id);
     document.querySelector(`.ticket[data-go="${id}"]`).classList.add("done");
   }
-  $("toWishes").hidden = seen.size < 3;
+  $("toWishes").hidden = seen.size < 4;
 }
 
 const play = () => audio.play().catch(() => {});
@@ -165,7 +226,32 @@ audio.onpause = () => document.body.classList.remove("playing");
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
 $("start").onclick = () => { play(); $("music").style.display = "block"; show("hub"); };
 $("toggle").onclick = $("music").onclick = toggle;
+
+CONFIG.reasons.forEach((r, i) => {
+  const b = document.createElement("button");
+  b.className = "reason"; b.textContent = "♥ " + (i + 1);
+  b.onclick = () => { b.textContent = r; b.classList.add("flip"); };
+  $("reasonList").append(b);
+});
+document.querySelectorAll("figure").forEach(f => f.onclick = () => f.classList.toggle("big"));
+
+let line = 0, hide;
+$("honey").onclick = () => {
+  $("bubble").textContent = CONFIG.honeySays[line++ % CONFIG.honeySays.length];
+  $("bubble").classList.add("on");
+  $("honey").classList.remove("hop"); void $("honey").offsetWidth; $("honey").classList.add("hop");
+  clearTimeout(hide); hide = setTimeout(() => $("bubble").classList.remove("on"), 3000);
+};
+setInterval(() => {
+  if (document.hidden) return;
+  const p = document.createElement("span");
+  p.className = "petal"; p.textContent = Math.random() < .5 ? "🤍" : "🌸";
+  p.style.left = Math.random() * 100 + "vw";
+  p.style.fontSize = 10 + Math.random() * 12 + "px";
+  p.style.animationDuration = 6 + Math.random() * 5 + "s";
+  p.onanimationend = () => p.remove();
+  document.body.append(p);
+}, 700);
 </script>
 </body>
 </html>
-
