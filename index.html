@@ -102,6 +102,10 @@
   .ticket.done::after{content:"♥";font-size:1.4rem}
   #toWishes{animation:twinkleBtn 1s ease-in-out infinite alternate}
   @keyframes twinkleBtn{to{box-shadow:0 0 28px 6px #ffc76699;transform:scale(1.06)}}
+  .ticket[data-go=games]{--c:#3d8b5f}
+  .pick{display:flex;gap:12px;justify-content:center;margin-bottom:12px}
+  .pick button{margin:0;padding:12px 18px;opacity:.6}.pick button.sel{opacity:1;box-shadow:0 0 18px #ffc76699}
+  #court{display:block;width:100%;max-width:300px;margin:12px auto 0;border-radius:18px;border:3px solid #ffc766;touch-action:none;cursor:grab}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -126,6 +130,7 @@
     <button class="ticket" data-go="reasons"><span>🤍</span>Why you</button>
     <button class="ticket" data-go="cake"><span>🎂</span>Make a wish</button>
     <button class="ticket" data-go="stars"><span>✨</span>Written in the stars</button>
+    <button class="ticket" data-go="games"><span>🎳</span>Game night</button>
     <button id="toWishes" data-go="wishes" hidden>One last thing →</button>
   </section>
 
@@ -175,6 +180,16 @@
     <button data-go="hub">← Back</button>
   </section>
 
+  <section id="games">
+    <h1>Game <em>night</em></h1>
+    <div class="pick"><button id="pickBowl">🎳 Bowling</button><button id="pickGolf">⛳ Mini golf</button></div>
+    <p class="hand" id="gameInfo" role="status">Pick a game</p>
+    <canvas id="court" width="300" height="420" hidden></canvas>
+    <p class="wish" id="letWin" hidden></p>
+    <button id="again" hidden>Play again</button><br>
+    <button data-go="hub">← Back</button>
+  </section>
+
   <section id="wishes">
     <h1>Hello, <em id="next"></em></h1>
     <p class="hand">What I hope we get to do</p>
@@ -207,6 +222,7 @@ const CONFIG = {
   age: 21,
   starPhoto: { file: "photo3.jpg", caption: "Written in the stars ♥" },
   lanterns: ["Nanna", "Bangaram", "Kanakam", "Kanna", "21 ♥"],
+  gameMessage: "I always let you win nanna so you don't feel bad 🫣🫣",
   starMessage: "My love for you remains a constant light in my life ♥",
   song: { file: "song.mp3", title: "Our Song",
           note: "The one that always reminds me of you." },
@@ -298,13 +314,13 @@ function show(id) {
     $("envelope").className = ""; $("envelope").hidden = $("sealHint").hidden = false;
     $("paper").hidden = $("skip").hidden = true;
   }
-  $("honey").hidden = id === "cover";
+  $("honey").hidden = id === "cover" || id === "games";
   if (id === "wishes") fireworks();
-  if (["memories", "song", "letter", "reasons", "cake", "stars"].includes(id)) {
+  if (["memories", "song", "letter", "reasons", "cake", "stars", "games"].includes(id)) {
     seen.add(id);
     document.querySelector(`.ticket[data-go="${id}"]`).classList.add("done");
   }
-  $("toWishes").hidden = seen.size < 6;
+  $("toWishes").hidden = seen.size < 7;
 }
 
 const play = () => audio.play().catch(() => {});
@@ -476,6 +492,146 @@ cv.onpointerup = () => {
   if (hit) play();
 };
 show("cover"); requestAnimationFrame(draw);
+
+/* game night */
+const court = $("court"), c2 = court.getContext("2d");
+const HOLES = [
+  { start: [150, 370], cup: [150, 60], blocks: [[80, 200, 140, 18]] },
+  { start: [60, 370], cup: [240, 60], blocks: [[0, 270, 190, 18], [110, 140, 190, 18]] },
+  { start: [150, 380], cup: [150, 50], blocks: [[55, 120, 70, 18], [175, 120, 70, 18], [100, 240, 100, 18]] }
+];
+let game = null, ball, pins = [], left, hole, shots, moving, over, grab = null, aim = null, loop;
+const mk = (x, y, r, m) => ({ x, y, vx: 0, vy: 0, r, m, hit: false });
+const info = t => $("gameInfo").textContent = t;
+
+function start(kind) {
+  game = kind; over = moving = false; grab = aim = null; court.hidden = false;
+  $("letWin").hidden = $("again").hidden = true;
+  $("pickBowl").classList.toggle("sel", kind === "bowl");
+  $("pickGolf").classList.toggle("sel", kind === "golf");
+  if (kind === "bowl") {
+    left = 3; pins = [];
+    for (let row = 0; row < 4; row++) for (let i = 0; i <= row; i++)
+      pins.push(mk(150 + (i - row / 2) * 30, 120 - row * 26, 9, 1));
+    ball = mk(150, 370, 17, 4);
+    info("Swipe up from the ball. 3 throws!");
+  } else { hole = 0; tee(); }
+  cancelAnimationFrame(loop); frame();
+}
+function tee() {
+  shots = 0; moving = false; ball = mk(...HOLES[hole].start, 9, 1);
+  info("Hole " + (hole + 1) + " of 3: pull back and let go");
+}
+function finish(text) {
+  over = true; moving = false; info(text);
+  $("letWin").textContent = CONFIG.gameMessage;
+  $("letWin").hidden = $("again").hidden = false;
+  fireworks();
+}
+function move(o, drag) { o.x += o.vx; o.y += o.vy; o.vx *= drag; o.vy *= drag; }
+function bump(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+  if (!d || d >= a.r + b.r) return;
+  const nx = dx / d, ny = dy / d, v = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+  if (v <= 0) return;
+  const j = 1.9 * v / (1 / a.m + 1 / b.m);
+  a.vx -= j / a.m * nx; a.vy -= j / a.m * ny; b.vx += j / b.m * nx; b.vy += j / b.m * ny;
+  a.hit = b.hit = true;
+}
+function stepBowl() {
+  if (!moving) return;
+  for (let n = 0; n < 3; n++) {
+    const all = [ball, ...pins];
+    all.forEach(o => move(o, .995));
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) bump(all[i], all[j]);
+  }
+  const gone = ball.y < -20 || ball.x < -20 || ball.x > 320 || Math.hypot(ball.vx, ball.vy) < .15;
+  if (gone && pins.every(o => !o.hit || Math.hypot(o.vx, o.vy) < .25 || o.y < 0 || o.x < 0 || o.x > 300)) {
+    moving = false; pins = pins.filter(o => !o.hit); left--;
+    const down = 10 - pins.length;
+    if (!pins.length) finish("STRIKE!! All 10 down 🎉");
+    else if (!left) finish("You knocked down " + down + " of 10! You win 🏆");
+    else { info(down + " down, " + left + " to go"); }
+    ball = mk(150, 370, 17, 4);
+  }
+}
+function stepGolf() {
+  if (!moving) return;
+  const h = HOLES[hole];
+  for (let n = 0; n < 4; n++) {
+    ball.x += ball.vx / 4; ball.y += ball.vy / 4;
+    if (ball.x < 9 || ball.x > 291) { ball.vx *= -1; ball.x = Math.max(9, Math.min(291, ball.x)); }
+    if (ball.y < 9 || ball.y > 411) { ball.vy *= -1; ball.y = Math.max(9, Math.min(411, ball.y)); }
+    for (const [x, y, w, t] of h.blocks) {
+      const dx = ball.x - Math.max(x, Math.min(x + w, ball.x)), dy = ball.y - Math.max(y, Math.min(y + t, ball.y));
+      const d = Math.hypot(dx, dy);
+      if (d && d < ball.r) {
+        const nx = dx / d, ny = dy / d, v = ball.vx * nx + ball.vy * ny;
+        if (v < 0) { ball.vx -= 2 * v * nx; ball.vy -= 2 * v * ny; }
+        ball.x += nx * (ball.r - d); ball.y += ny * (ball.r - d);
+      }
+    }
+    const sunk = Math.hypot(ball.x - h.cup[0], ball.y - h.cup[1]) < 16 && Math.hypot(ball.vx, ball.vy) < 8;
+    if (sunk) return next("In the hole! ⛳");
+  }
+  ball.vx *= .975; ball.vy *= .975;
+  if (Math.hypot(ball.vx, ball.vy) < .15) {
+    moving = false;
+    if (shots >= 6) next("That one counts, nanna 😌");
+  }
+}
+function next(text) {
+  moving = false; burst(innerWidth / 2, innerHeight / 2);
+  if (hole === 2) return finish(text + " You finished all 3 holes 🏆");
+  hole++; tee(); info(text + " Now hole " + (hole + 1) + " of 3");
+}
+function dot(o, color) { c2.fillStyle = color; c2.beginPath(); c2.arc(o.x, o.y, o.r, 0, 7); c2.fill(); }
+function frame() {
+  if (!$("games").classList.contains("on")) return;
+  if (!over) game === "bowl" ? stepBowl() : stepGolf();
+  c2.fillStyle = game === "bowl" ? "#c99a63" : "#3d8b5f"; c2.fillRect(0, 0, 300, 420);
+  c2.textAlign = "center"; c2.textBaseline = "middle";
+  if (game === "bowl") {
+    c2.fillStyle = "#1b2148"; c2.fillRect(0, 0, 22, 420); c2.fillRect(278, 0, 22, 420);
+    pins.forEach(o => { dot(o, "#fffaf0"); dot({ x: o.x, y: o.y, r: 4 }, "#b3263f"); });
+    dot(ball, "#6a55c2");
+  } else {
+    const h = HOLES[hole];
+    dot({ x: h.cup[0], y: h.cup[1], r: 14 }, "#0c1230");
+    c2.font = "26px serif"; c2.fillText("🚩", h.cup[0] + 8, h.cup[1] - 22);
+    c2.fillStyle = "#fff4df"; h.blocks.forEach(b => c2.fillRect(...b));
+    dot(ball, "#ffffff");
+  }
+  if (aim) {
+    c2.strokeStyle = "#ffc766"; c2.lineWidth = 3; c2.setLineDash([6, 6]);
+    c2.beginPath(); c2.moveTo(ball.x, ball.y); c2.lineTo(ball.x + aim.x, ball.y + aim.y); c2.stroke(); c2.setLineDash([]);
+  }
+  loop = requestAnimationFrame(frame);
+}
+function point(e) {
+  const r = court.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * 300 / court.clientWidth, y: (e.clientY - r.top) * 420 / court.clientHeight };
+}
+function aimed(e) {
+  const p = point(e), k = game === "bowl" ? 1 : -1;
+  let x = (p.x - grab.x) * k, y = (p.y - grab.y) * k;
+  const d = Math.hypot(x, y), m = d > 110 ? 110 / d : 1;
+  return { x: x * m, y: y * m };
+}
+court.onpointerdown = e => { if (moving || over) return; grab = point(e); court.setPointerCapture(e.pointerId); };
+court.onpointermove = e => { if (grab) aim = aimed(e); };
+court.onpointercancel = () => { grab = aim = null; };
+court.onpointerup = e => {
+  if (!grab) return;
+  const a = aimed(e); grab = aim = null;
+  if (Math.hypot(a.x, a.y) < 20 || (game === "bowl" && a.y > -20)) return;
+  const power = game === "bowl" ? .07 : .12;
+  ball.vx = a.x * power; ball.vy = a.y * power; moving = true; shots++;
+};
+$("pickBowl").onclick = () => start("bowl");
+$("pickGolf").onclick = () => start("golf");
+$("again").onclick = () => start(game);
+document.querySelector('[data-go="games"]').addEventListener("click", () => { if (game) start(game); });
 
 /* background: aurora, moon, stars, shooting stars, lanterns, hills */
 const sc = $("scene"), k = sc.getContext("2d");
