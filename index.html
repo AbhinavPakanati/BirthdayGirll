@@ -61,7 +61,7 @@
   .reason{display:block;width:100%;background:#1d2a50;color:#fff4df;margin-top:14px;min-height:76px}
   .reason.flip{background:#fffaf0;color:#27304f;animation:flip .5s ease}
   @keyframes flip{from{transform:rotateX(90deg)}}
-  #cover.on{position:fixed;inset:0;z-index:5;background:radial-gradient(circle at 50% 0,#3a3468,#111a33 70%);animation:none}
+  #cover.on{position:fixed;inset:0;z-index:5;animation:none}
   #range{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
   .top{position:relative;pointer-events:none;padding:28px 18px 0}
   .top h1{font-size:1.8rem}
@@ -92,10 +92,21 @@
   #bigStar{font-size:80px;fill:#ffc766;text-anchor:middle;dominant-baseline:middle;cursor:pointer;filter:drop-shadow(0 0 12px #ffc766);transform-origin:150px 170px;animation:born .9s cubic-bezier(.2,1.7,.4,1) both,twinkle 1s .9s ease-in-out infinite alternate}
   @keyframes born{from{opacity:0;transform:scale(0) rotate(-180deg)}}
   @keyframes twinkle{to{transform:scale(1.18)}}
+  #scene{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+  h1 em{text-shadow:0 0 18px #ffc76699}
+  .ticket{padding:11px 16px;margin-top:11px;border:1.5px solid #ffffff40;border-radius:22px;background:linear-gradient(120deg,var(--c),#242c5c 85%);box-shadow:0 8px 22px #0006,0 0 18px -6px var(--c);font-size:1.12rem}
+  .ticket span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#fffaf0;font-size:1.7rem;flex:none}
+  .ticket[data-go=memories]{--c:#b14d78}.ticket[data-go=song]{--c:#6a55c2}.ticket[data-go=letter]{--c:#b5604a}
+  .ticket[data-go=reasons]{--c:#2f7f8f}.ticket[data-go=cake]{--c:#a8437f}.ticket[data-go=stars]{--c:#4563b8}
+  .ticket.done{opacity:1;border-color:#ffc766}
+  .ticket.done::after{content:"♥";font-size:1.4rem}
+  #toWishes{animation:twinkleBtn 1s ease-in-out infinite alternate}
+  @keyframes twinkleBtn{to{box-shadow:0 0 28px 6px #ffc76699;transform:scale(1.06)}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
+<canvas id="scene" aria-hidden="true"></canvas>
 <main>
   <section id="cover" class="on">
     <canvas id="range" aria-label="Pull the arrow back and let go to hit the heart"></canvas>
@@ -195,6 +206,7 @@ const CONFIG = {
   year: 2026,
   age: 21,
   starPhoto: { file: "photo3.jpg", caption: "Written in the stars ♥" },
+  lanterns: ["Nanna", "Bangaram", "Kanakam", "Kanna", "21 ♥"],
   starMessage: "My love for you remains a constant light in my life ♥",
   song: { file: "song.mp3", title: "Our Song",
           note: "The one that always reminds me of you." },
@@ -464,6 +476,80 @@ cv.onpointerup = () => {
   if (hit) play();
 };
 show("cover"); requestAnimationFrame(draw);
+
+/* background: aurora, moon, stars, shooting stars, lanterns, hills */
+const sc = $("scene"), k = sc.getContext("2d");
+const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const R = Math.random;
+const twinkles = Array.from({ length: 150 }, () => [R(), R() * .85, R() * 1.6 + .4, R() * 6.28]);
+const lamps = CONFIG.lanterns.map((word, i) => ({ word, side: i % 2, off: R(), at: i / CONFIG.lanterns.length }));
+let SW, SH, shoot = null;
+function fit() {
+  const r = devicePixelRatio || 1; SW = innerWidth; SH = innerHeight;
+  sc.width = SW * r; sc.height = SH * r; k.setTransform(r, 0, 0, r, 0, 0);
+  if (still) scene(0);
+}
+function glow(x, y, r, color) {
+  const q = k.createRadialGradient(x, y, 0, x, y, r);
+  q.addColorStop(0, color); q.addColorStop(1, "transparent");
+  k.fillStyle = q; k.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function scene(t) {
+  k.clearRect(0, 0, SW, SH);
+  const big = Math.max(SW, SH) * .5;
+  glow(SW * (.15 + .1 * Math.sin(t / 5000)), SH * .3, big, "#d4508a55");
+  glow(SW * (.85 + .1 * Math.cos(t / 6000)), SH * .45, big, "#3fb8c944");
+  glow(SW * (.5 + .2 * Math.sin(t / 7000)), SH * .9, big, "#8a5cf055");
+  k.fillStyle = "#fff4df";
+  for (const [x, y, r, ph] of twinkles) {
+    k.globalAlpha = .35 + .65 * Math.abs(Math.sin(t / 900 + ph));
+    k.beginPath(); k.arc(x * SW, y * SH, r, 0, 7); k.fill();
+  }
+  k.globalAlpha = 1;
+  const wide = SW > 700, mx = wide ? SW * .16 : 40, my = wide ? SH * .2 : 46, mr = wide ? 52 : 22;
+  glow(mx, my, mr * 3, "#ffe3a166");
+  k.save(); k.beginPath(); k.rect(mx - mr * 2, my - mr * 2, mr * 4, mr * 4); k.arc(mx + mr * .5, my - mr * .3, mr * .9, 0, 7); k.clip("evenodd");
+  k.fillStyle = "#ffe9b0"; k.beginPath(); k.arc(mx, my, mr, 0, 7); k.fill(); k.restore();
+  if (!shoot && !still && R() < .008) shoot = { x: R() * SW, y: R() * SH * .4, t };
+  if (shoot) {
+    const a = (t - shoot.t) / 800, x = shoot.x + a * 260, y = shoot.y + a * 120;
+    k.strokeStyle = "#fff4df"; k.lineWidth = 2; k.globalAlpha = Math.max(0, 1 - a);
+    k.beginPath(); k.moveTo(x, y); k.lineTo(x - 70, y - 32); k.stroke(); k.globalAlpha = 1;
+    if (a >= 1) shoot = null;
+  }
+  const margin = Math.max(34, (SW - 430) / 2);
+  k.textAlign = "center"; k.textBaseline = "middle"; k.font = (wide ? 18 : 11) + "px Kalam,cursive";
+  for (const l of lamps) {
+    const up = (l.at + t / 32000) % 1, w = wide ? 74 : 44, h = wide ? 92 : 54;
+    const x = (l.side ? SW - margin / 2 : margin / 2) + (wide ? (l.off - .5) * margin * .5 : 0) + Math.sin(t / 1500 + l.off * 9) * 10;
+    const y = SH + h - up * (SH + h * 2);
+    k.globalAlpha = wide ? 1 : .6;
+    glow(x, y, w * 1.3, "#ff9d3b77");
+    k.fillStyle = "#ffb75c"; k.beginPath(); k.roundRect(x - w / 2, y - h / 2, w, h, [w / 2, w / 2, 12, 12]); k.fill();
+    k.fillStyle = "#7a2b3a"; k.fillRect(x - w / 4, y + h / 2, w / 2, 5); k.fillText(l.word, x, y, w - 4);
+    k.globalAlpha = 1;
+  }
+  for (const [base, amp, color] of [[SH - 80, 26, "#1b2148"], [SH - 40, 18, "#0c1230"]]) {
+    k.fillStyle = color; k.beginPath(); k.moveTo(0, SH);
+    for (let x = 0; x <= SW + 20; x += 20) k.lineTo(x, base + Math.sin(x / 130 + amp) * amp);
+    k.lineTo(SW, SH); k.fill();
+  }
+  if (!still) requestAnimationFrame(scene);
+}
+addEventListener("resize", fit); fit(); if (!still) requestAnimationFrame(scene);
+
+/* sparkle trail wherever she touches */
+let last = 0;
+function trail(e) {
+  if (still || performance.now() - last < 60) return;
+  last = performance.now();
+  const p = document.createElement("span");
+  p.className = "spark"; p.textContent = R() < .5 ? "✨" : "💖";
+  p.style.left = e.clientX + "px"; p.style.top = e.clientY + "px";
+  document.body.append(p);
+  p.animate([{ transform: "translate(-50%,-50%)" }, { transform: "translate(-50%,30px) scale(.2)", opacity: 0 }], 700).onfinish = () => p.remove();
+}
+addEventListener("pointermove", trail); addEventListener("pointerdown", trail);
 
 let line = 0, hide;
 $("honey").onclick = () => {
